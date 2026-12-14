@@ -134,6 +134,20 @@ footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;colo
 
   <p>The reverse also happens: a card that worked for months starts failing at verification after the issuer changes its default. If nothing on your side changed, check whether the issuer changed its policy page before assuming the merchant broke something.</p>
 
+  <h2 id="next">What to do next, by stage</h2>
+
+  <p>"What to do next" is not one instruction. It depends on which of the three stages failed, and applying a stage-two action while you are actually stuck in stage one is why people retry the same card five times and conclude it is blocked.</p>
+
+  <p><b>If the challenge page never appeared.</b> Nothing reached your bank. The decision was made before the request left the merchant or its processor, so retrying, calling the bank, or switching browsers produces the same result. The only change that alters the outcome is a different route: another card from a different issuer group, or a different payment channel.</p>
+
+  <p><b>If the page appeared and the one-time code never arrived.</b> The request did reach the issuer, and the code is issued by the issuer, not the merchant. The expiry window is short and measured in minutes rather than hours on most implementations, so a code requested after a long pause is often already dead by the time it lands. Request once, wait for delivery, and only request again after the first has clearly expired; repeated requests can invalidate the earlier code and leave you with none that works.</p>
+
+  <p><b>If the code arrived and was rejected.</b> Now the wording matters. A rejected code usually means a wrong or expired value, and the fix is a new one. A refusal that arrives without any code prompt means the issuer declined on its own rules before asking you anything, and no amount of retrying changes that; the issuer has to change its assessment, or a different card has to be used.</p>
+
+  <p><b>If the challenge completed and the charge still failed.</b> Authentication succeeded and the authorisation was still declined, which places the failure in the issuer's own limits rather than in the security step: a spending cap, a foreign-currency setting, or a fraud rule that fires after successful authentication. This is the case the bank can actually fix, because the bank is the layer that said no.</p>
+
+  <p>The order matters because each stage has exactly one party who can clear it, and that party changes as you move down the list. Retrying the same action at the wrong stage is the most common way to lose a day and miss a subscription window.</p>
+
   <h2 id="faq">FAQ</h2>
 
   <details>
@@ -177,6 +191,7 @@ footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;colo
       <li><a href="https://waiav123.github.io/claude-payment-declined/">Claude payment declined: which party said no</a></li>
       <li><a href="https://waiav123.github.io/currency-not-supported-card/">Currency not supported: why the card is rarely the problem</a></li>
       <li><a href="https://waiav123.github.io/card-declined-ai/">Card declined: which layer refused it</a></li>
+      <li><a href="https://waiav123.github.io/app-store-charged-twice/">Charged twice on App Store: four causes, four refund paths</a></li>
     </ul>
   </nav>
 
