@@ -98,12 +98,23 @@ footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;colo
   <p>Merchants rarely expose the raw code, but the visible wording usually maps to one of three layers, and the layer decides who has to act.</p>
 
   <table>
-    <thead><tr><th>Wording you see</th><th>Layer that refused</th><th>Who can fix it</th></tr></thead>
+    <thead><tr><th>Wording you see</th><th>Which hop refused</th><th>Who holds the power to clear it</th><th>Next action for you</th></tr></thead>
     <tbody>
-      <tr><td>Verification failed / authentication failed / unable to complete verification</td><td>Issuer or scheme (stage 1)</td><td>You: issuer toggle, card type, phone number registered for codes</td></tr>
-      <tr><td>Card declined, <code>do_not_honor</code>, <code>insufficient_funds</code></td><td>Issuer (stage 2)</td><td>You or the issuer: limit, balance, international switch</td></tr>
-      <tr><td><code>card_not_supported</code>, "this payment method is not available"</td><td>Merchant or processor</td><td>Merchant: card type or region blocked on their side</td></tr>
-      <tr><td>Payment succeeded, plan unchanged</td><td>Stage 3, sync or account mismatch</td><td>Check which account was charged; then support</td></tr>
+      <tr><td>Verification failed / authentication failed / unable to complete verification</td><td>Stage 1, issuer or scheme, before any money moves</td><td>Issuer, on three settings only: code delivery number, international online toggle, card type participation</td><td>Confirm the code reached the phone registered with the issuer; if none arrived, this is not a retry problem</td></tr>
+      <tr><td>Card declined, <code>do_not_honor</code></td><td>Stage 2, issuer risk engine</td><td>Issuer only; the merchant cannot override it</td><td>Stop retrying, contact the issuer, or use a different card</td></tr>
+      <tr><td><code>insufficient_funds</code>, code <code>51</code></td><td>Stage 2, issuer available-balance check</td><td>You, by changing what is available at the moment of the request</td><td>Check pending holds and the authorisation amount before topping up</td></tr>
+      <tr><td><code>card_not_supported</code>, "this payment method is not available"</td><td>Merchant or processor pre-check, before the bank is contacted</td><td>Merchant; their route is closed for that card type or region</td><td>Change payment method, not card number</td></tr>
+      <tr><td>Payment succeeded, plan unchanged</td><td>Stage 3, fulfilment or account mismatch</td><td>Merchant billing support, with your order id and authorisation reference</td><td>Confirm which account was charged, then open one ticket and do not pay twice</td></tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead><tr><th>Issuer group</th><th>How the lock usually shows up</th><th>What ends it</th></tr></thead>
+    <tbody>
+      <tr><td>Large international issuers</td><td>Two to five consecutive failures, then a generic decline on every merchant</td><td>A call to the issuer; the block is usually lifted during the call</td></tr>
+      <tr><td>Digital and neobank cards</td><td>Silent risk-score raise, no block, more verification prompts</td><td>Spacing attempts out; a different card on the same account often works</td></tr>
+      <tr><td>Cards issued in mainland China</td><td>Online cross-border switch off, or a verification page that never loads</td><td>The switch in the issuer's app, toggled once for the purchase</td></tr>
+      <tr><td>Prepaid and some virtual cards</td><td>No participation in the verification scheme at all</td><td>Nothing on your side; a different card type</td></tr>
     </tbody>
   </table>
 
@@ -153,6 +164,8 @@ footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;colo
   <div class="callout">
     <b>No products, no services.</b> This page has no affiliate links, sells no cards and offers no "verification service". It exists because the top results for this query are written for merchants, and the person who needs the answer is not a merchant. Prices and policies change; check the official page before acting.
   </div>
+
+  <p class="meta">Related: <a href="https://waiav123.github.io/code-51-declined/">card declined with code 51: what the code actually means for a payer</a></p>
 
   <p class="meta">Related reading in Chinese: <a href="https://waiav123.github.io/ai-sub-guide/card-declined.html">card declined, seven causes in order</a> · <a href="https://waiav123.github.io/ai-sub-guide/virtual-card-ai.html">choosing a virtual card for AI subscriptions</a> · <a href="https://waiav123.github.io/ai-sub-guide/paid-but-free.html">charged but still on the free plan</a></p>
 
