@@ -148,6 +148,44 @@ footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;colo
 
   <p>The order matters because each stage has exactly one party who can clear it, and that party changes as you move down the list. Retrying the same action at the wrong stage is the most common way to lose a day and miss a subscription window.</p>
 
+  <h2 id="loop">Why "loop" is not a term anyone official uses</h2>
+
+  <p>Search results for this variant describe a "3D Secure loop": the challenge appears, you pass it, the payment is refused, and the next attempt sends you back to the challenge again. The description matches what you see. The word does not appear in any documentation issued by a payment processor, and knowing that narrows the diagnosis.</p>
+
+  <p>The states a processor actually publishes are narrow and named differently. Stripe, whose documentation is public and is the one most often quoted on this subject, describes three outcomes: <b>requires_action</b>, meaning the payment needs the customer to authenticate before it can proceed; <b>authentication_required</b>, meaning the same thing and, for off-session payments, the customer has to be brought back into the flow; and <b>authentication_failure</b>, meaning the challenge itself was failed or abandoned.</p>
+
+  <p>Notice what is absent: there is no state called a loop. What you experience as a loop is one of two things, and they look identical on screen. Either the challenge succeeds and the authorisation that follows is declined by the issuer for an unrelated reason, or the challenge succeeds for a payment that was never authorised in the first place because the amount, the merchant, or the account changed between attempts.</p>
+
+  <table>
+    <thead>
+      <tr><th>What you see</th><th>Processor state it corresponds to</th><th>What that rules out</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Challenge shown, passed, then refused</td>
+        <td>Authentication succeeded; the authorisation after it was declined</td>
+        <td>The card is not the problem the second time: the issuer is refusing the amount or the merchant</td>
+      </tr>
+      <tr>
+        <td>Challenge shown, code never arrives</td>
+        <td>Authentication never completed</td>
+        <td>Nothing about the payment has been decided yet, so nothing was charged</td>
+      </tr>
+      <tr>
+        <td>Challenge shown, code rejected</td>
+        <td>authentication_failure</td>
+        <td>Repeating the same code will not work; a new challenge is needed</td>
+      </tr>
+      <tr>
+        <td>No challenge at all, immediate refusal</td>
+        <td>The payment never reached the authentication stage</td>
+        <td>The block sits earlier: card, region, or merchant risk rules</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The off-session note is the one that explains the repeat: when a payment is made without the customer present, the processor cannot open a challenge on its own. The customer has to be brought back into a session. If that does not happen, every renewal attempt ends at the same state, which reads as a loop but is really the same unfinished step repeating.</p>
+
   <h2 id="faq">FAQ</h2>
 
   <details>
