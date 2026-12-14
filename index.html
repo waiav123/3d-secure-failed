@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Secure Verification Failed on a Subscription: Fix It</title>
+<meta name="description" content="3D Secure verification failed on a subscription usually breaks in one of three stages: verification, authorisation, or fulfilment. This page is a neutral diagnostic: it sells no cards and no services. It gives the order of checks, a code-to-layer table, and what your bank sees that you cannot.">
+<link rel="canonical" href="https://waiav123.github.io/3d-secure-failed/">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="3D Secure Verification Failed on a Subscription: Fix It">
+<meta property="og:type" content="article">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"My bank sent a code and the page still said failed. Did the charge go through?","acceptedAnswer":{"@type":"Answer","text":"Check the merchant's order history first, then your banking app for a pending authorisation. A completed verification with a failed page usually means the authorisation step was refused, not that verification failed. Nothing was captured if there is no order, but a pending hold may sit on the card for a few days."}},
+{"@type":"Question","name":"How many failed 3D Secure attempts before my card gets locked?","acceptedAnswer":{"@type":"Answer","text":"That threshold belongs to the issuer, not to the merchant, and typically sits between three and five consecutive failures within a short window. Some issuers lock only the verification attempt, others block online use until you call. After two failures, stop retrying on the same merchant."}},
+{"@type":"Question","name":"Do ChatGPT Plus, Claude Pro or Cursor actually use 3D Secure?","acceptedAnswer":{"@type":"Answer","text":"It depends on the issuer's region and the payment route the merchant is configured with, not on the product. The same subscription can ask for verification from one card and never ask from another. If no verification page appears at all, the failure is happening before 3D Secure."}},
+{"@type":"Question","name":"Can I retry the same subscription immediately?","acceptedAnswer":{"@type":"Answer","text":"You can, but repeated failures on the same card raise the risk score on both sides. Changing the payment route is usually more effective than changing the card: a different browser, a different network, or a different payment method each changes a variable the risk engine is reading."}},
+{"@type":"Question","name":"The verification page spun forever and timed out. Is that a failure?","acceptedAnswer":{"@type":"Answer","text":"On the merchant side a timeout is normally recorded as not authorised, which means no capture and no subscription. It is safe to retry once. Two timeouts in a row point at the connection between the merchant and the issuer rather than at your card."}}
+]}
+</script>
+<style>
+:root{--ink:#1a1a1a;--muted:#666;--line:#e3e3e3;--accent:#0f5c4d;--bg:#fbfaf7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+header.site{border-bottom:1px solid var(--line);background:#fff}
+header.site .wrap{display:flex;justify-content:space-between;align-items:center;padding:14px 20px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);letter-spacing:.02em}
+nav a{margin-left:16px;color:var(--muted);text-decoration:none;font-size:14px}
+nav a:hover{color:var(--accent)}
+h1{font-size:1.75rem;line-height:1.35;margin:32px 0 10px}
+h2{font-size:1.2rem;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+.meta{color:var(--muted);font-size:13px;margin:0 0 22px}
+.lead{font-size:1.05rem}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f3f1eb;font-weight:600}
+code{background:#efeee9;padding:1px 5px;border-radius:3px;font-size:13px}
+ul,ol{padding-left:22px}
+li{margin:6px 0}
+.callout{border-left:3px solid var(--accent);background:#fff;padding:12px 16px;margin:24px 0;font-size:14px}
+details{background:#fff;border:1px solid var(--line);border-radius:4px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+footer.site{border-top:1px solid var(--line);margin-top:48px;padding:22px 0;color:var(--muted);font-size:13px;background:#fff}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./">Payment Error Notes</a>
+    <nav>
+      <a href="#checks">Checks</a>
+      <a href="#codes">Codes</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <h1>3D Secure verification failed on a subscription? Do these checks</h1>
+  <p class="meta">Checked 15 December 2026 · about 1,400 words · 7 minute read</p>
+
+  <p class="lead">Most pages on this query are written for merchants: how to lower decline rates, how to route retries, how to argue chargebacks. This one is written for the person who just clicked pay and got a red box.</p>
+
+  <p>It sells no cards, no proxies and no "verified accounts". There is nothing to buy here, which is the point: the advice below is the order of checks that actually localises the problem, not the order that leads to a checkout page.</p>
+
+  <h2 id="stages">The failure has three stages, and they are not the same failure</h2>
+
+  <p>"3D Secure verification failed" is usually the merchant's generic wording for anything that went wrong around the payment. In practice it breaks in one of three places, and the fix is different in each.</p>
+
+  <table>
+    <thead><tr><th>Stage</th><th>What you see</th><th>How to tell where it broke</th></tr></thead>
+    <tbody>
+      <tr><td>1. Verification</td><td>Verification page will not load, or the code is rejected</td><td>Did your phone receive a one-time code at all?</td></tr>
+      <tr><td>2. Authorisation</td><td>The verification page closes cleanly, then the merchant says payment failed</td><td>Is there a pending authorisation or a decline notice in your banking app?</td></tr>
+      <tr><td>3. Fulfilment</td><td>Money left the account, the product still shows as not subscribed</td><td>Is there an order in the merchant's billing page?</td></tr>
+    </tbody>
+  </table>
+
+  <p>The single fastest test: <b>did the code arrive?</b> If it did, you are at stage 2 and no amount of clearing cookies will help, because verification already completed. If it did not, you are at stage 1, and the question becomes whether your issuer participates in the verification scheme for this merchant at all.</p>
+
+  <h2 id="checks">The checks, in the order that saves time</h2>
+
+  <ol>
+    <li><b>Look for the order, not the error.</b> Merchant billing page first. An order with a failed payment message means stage 3, and the fix is waiting or contacting support with the order number.</li>
+    <li><b>Look for a pending hold.</b> Banking app, pending transactions. A hold with no order means the merchant authorised but never captured, which is a merchant-side release, usually automatic within a few days but always worth quoting in a support ticket.</li>
+    <li><b>Check that the card can do cross-border card-not-present payments at all.</b> Some issuers ship cards with international online use switched off by default. This alone accounts for a large share of "verification failed" reports and costs one toggle to fix.</li>
+    <li><b>Check the billing address.</b> Address Verification is a separate check that runs alongside 3D Secure. A mismatch fails the payment while the verification step still looks fine.</li>
+    <li><b>Check the card type.</b> Prepaid and some virtual cards do not participate in the verification scheme, or only for certain merchant categories. They can be perfectly funded and still fail at stage 1 every time.</li>
+    <li><b>Change one variable, not five.</b> One retry on a different network, or a different browser profile, or a different payment method. Changing everything at once tells you nothing about which one mattered.</li>
+    <li><b>Stop after two failures on the same merchant.</b> The third attempt is being judged by a risk engine that has now seen two failures from the same device, same card, same address. Switch merchant route or wait a day.</li>
+  </ol>
+
+  <h2 id="codes">What the wording tells you about which layer refused</h2>
+
+  <p>Merchants rarely expose the raw code, but the visible wording usually maps to one of three layers, and the layer decides who has to act.</p>
+
+  <table>
+    <thead><tr><th>Wording you see</th><th>Layer that refused</th><th>Who can fix it</th></tr></thead>
+    <tbody>
+      <tr><td>Verification failed / authentication failed / unable to complete verification</td><td>Issuer or scheme (stage 1)</td><td>You: issuer toggle, card type, phone number registered for codes</td></tr>
+      <tr><td>Card declined, <code>do_not_honor</code>, <code>insufficient_funds</code></td><td>Issuer (stage 2)</td><td>You or the issuer: limit, balance, international switch</td></tr>
+      <tr><td><code>card_not_supported</code>, "this payment method is not available"</td><td>Merchant or processor</td><td>Merchant: card type or region blocked on their side</td></tr>
+      <tr><td>Payment succeeded, plan unchanged</td><td>Stage 3, sync or account mismatch</td><td>Check which account was charged; then support</td></tr>
+    </tbody>
+  </table>
+
+  <p>One distinction is worth keeping: a refusal from the issuer usually arrives with a reason code, while a refusal from the merchant's own risk engine often arrives with no code at all, just a generic failure. Vague wording is a hint that you are being blocked before the money ever moves.</p>
+
+  <h2>What your bank sees that you do not</h2>
+
+  <p>The verification code goes to the phone number registered with the issuer, not to the number on the merchant account. If someone else's card is being used, the code goes to them, and no amount of retrying will change that. This is the most common dead end in shared-household and resold-account situations.</p>
+
+  <p>Timeouts are also recorded asymmetrically. A page that spins and dies is normally logged by the merchant as not authorised: no capture, no subscription, and usually no lasting effect on the card. Two timeouts in a row point at the connection between merchant and issuer, which you cannot fix, only work around.</p>
+
+  <p>Repeated failures do have a cost. Issuers count them, and some will require a call after a handful of consecutive failures in a short window. Others silently raise the risk score, which shows up later as declines on unrelated merchants.</p>
+
+  <h2>If your card is issued in mainland China</h2>
+
+  <p>There is a route that almost no English page covers: many Chinese-issued cards expose a switch in the banking app that controls whether online cross-border transactions require the verification step. Turning it off, completing the subscription, then turning it back on is a legitimate setting change, and for some issuers it resolves the loop where the verification page never loads for an overseas merchant.</p>
+
+  <p>The reverse also happens: a card that worked for months starts failing at verification after the issuer changes its default. If nothing on your side changed, check whether the issuer changed its policy page before assuming the merchant broke something.</p>
+
+  <h2 id="faq">FAQ</h2>
+
+  <details>
+    <summary>My bank sent a code and the page still said failed. Did the charge go through?</summary>
+    <p>Check the merchant's order history, then the banking app for a pending authorisation. Verification completing with a failed page usually means the authorisation was refused. No order means nothing was captured; a pending hold may still sit on the card for a few days.</p>
+  </details>
+
+  <details>
+    <summary>How many failed attempts before my card gets locked?</summary>
+    <p>The threshold is the issuer's, typically three to five consecutive failures in a short window. After two, stop retrying on the same merchant.</p>
+  </details>
+
+  <details>
+    <summary>Do AI subscriptions actually use 3D Secure?</summary>
+    <p>It depends on the issuer's region and the merchant's payment route, not on the product. The same subscription can ask one card for verification and never ask another.</p>
+  </details>
+
+  <details>
+    <summary>Can I retry immediately?</summary>
+    <p>Yes, but change one variable per attempt. Repeated identical attempts raise risk scores on both sides without producing new information.</p>
+  </details>
+
+  <details>
+    <summary>The page spun forever. Is that a failure?</summary>
+    <p>On the merchant side it is normally recorded as not authorised: no capture, no subscription. One retry is safe; two in a row point at the connection, not the card.</p>
+  </details>
+
+  <div class="callout">
+    <b>No products, no services.</b> This page has no affiliate links, sells no cards and offers no "verification service". It exists because the top results for this query are written for merchants, and the person who needs the answer is not a merchant. Prices and policies change; check the official page before acting.
+  </div>
+
+  <p class="meta">Related reading in Chinese: <a href="https://waiav123.github.io/ai-sub-guide/card-declined.html">card declined, seven causes in order</a> · <a href="https://waiav123.github.io/ai-sub-guide/virtual-card-ai.html">choosing a virtual card for AI subscriptions</a> · <a href="https://waiav123.github.io/ai-sub-guide/paid-but-free.html">charged but still on the free plan</a></p>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    Payment Error Notes · independent notes on payment failures, no products sold.<br>
+    Written December 2026. Verify current policy with your issuer and the merchant.
+  </div>
+</footer>
+
+</body>
+</html>
